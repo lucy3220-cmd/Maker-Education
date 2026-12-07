@@ -1,0 +1,996 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>아두이노 우노 연동 수용액 전기전도도 시뮬레이터 v5</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --primary: #0284c7;
+      --primary-dark: #0369a1;
+      --teal: #0f766e;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Malgun Gothic', sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      padding: 18px;
+      line-height: 1.5;
+    }
+
+    .wrap {
+      max-width: 1240px;
+      margin: 0 auto;
+    }
+
+    header {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px 22px;
+      margin-bottom: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .badge {
+      background: var(--primary);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      margin-right: 8px;
+    }
+
+    header h1 {
+      font-size: 19px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .top-grid {
+      display: grid;
+      grid-template-columns: 1.35fr 0.95fr;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
+    }
+
+    .card-title {
+      font-size: 15.5px;
+      font-weight: 800;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    canvas.sim-canvas {
+      width: 100%;
+      max-width: 660px;
+      height: 410px;
+      display: block;
+      margin: 0 auto;
+      border-radius: 12px;
+      background: linear-gradient(180deg, #f8fafc 0%, #eef2ff 100%);
+      border: 1px solid #cbd5e1;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      justify-content: center;
+      margin-top: 10px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .legend span {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+    }
+
+    .btn-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .sol-btn {
+      padding: 10px 12px;
+      border: 1.5px solid #cbd5e1;
+      background: #fff;
+      border-radius: 10px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text);
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      transition: 0.15s;
+    }
+
+    .sol-btn:hover {
+      border-color: var(--primary);
+      background: #f0f9ff;
+    }
+
+    .sol-btn.active {
+      border-color: var(--primary);
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .tag {
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: rgba(15, 23, 42, 0.07);
+    }
+
+    .sol-btn.active .tag {
+      background: rgba(255, 255, 255, 0.25);
+    }
+
+    .slider-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+    }
+
+    .slider-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    input[type="range"]:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      background: #0f172a;
+      color: #f8fafc;
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+
+    .kpi .k-label {
+      font-size: 11px;
+      color: #94a3b8;
+      display: block;
+    }
+
+    .kpi .k-val {
+      font-size: 22px;
+      font-weight: 800;
+      color: #38bdf8;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .kpi .k-unit {
+      font-size: 12px;
+      color: #cbd5e1;
+      margin-left: 3px;
+    }
+
+    .mobility-box {
+      background: #f0fdf4;
+      border: 1px solid #bbf7d0;
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-top: 10px;
+      font-size: 12px;
+      color: #14532d;
+    }
+
+    .formula-card {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 16px;
+    }
+
+    .formula-steps {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    .step-box {
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 12px;
+    }
+
+    .step-box .eq {
+      color: var(--muted);
+      font-family: Consolas, monospace;
+      font-size: 11px;
+      margin: 4px 0;
+    }
+
+    .step-box .res {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--primary-dark);
+    }
+
+    .charts-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    canvas.chart-canvas {
+      width: 100%;
+      height: 270px;
+      display: block;
+      background: #fafcff;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+    }
+
+    @media (max-width: 960px) {
+      .top-grid, .charts-grid, .formula-steps {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <span class="badge">실감형 시뮬레이션 v5</span>
+        <h1>🔌 아두이노 우노 분압 회로 · 이온화도 및 이온 이동도 반영 시뮬레이터</h1>
+      </div>
+      <div style="font-size: 12.5px; color: var(--muted); font-weight: 600;">
+        R₁ = 10 kΩ · 전원 5.0 V · 셀 상수 K = 1.5 cm⁻¹ (실측 데이터 기반)
+      </div>
+    </header>
+
+    <div class="top-grid">
+      <div class="card">
+        <div class="card-title">
+          <span>🛠️ 아두이노 우노 연결 회로 및 입자(100분자 스케일) 모형</span>
+          <span id="solTypeLabel" style="font-size: 12px; color: var(--primary-dark); font-weight: 700;">비전해질</span>
+        </div>
+        <canvas id="simCanvas" class="sim-canvas" width="660" height="410"></canvas>
+        <div class="legend">
+          <span><i class="dot" style="background:#ef4444;"></i> 양이온 (+)</span>
+          <span><i class="dot" style="background:#2563eb;"></i> 음이온 (-)</span>
+          <span><i class="dot" style="background:#94a3b8;"></i> 미이온화 분자 (HAc)</span>
+          <span><i class="dot" style="background:#f59e0b;"></i> 5V 전원선</span>
+          <span><i class="dot" style="background:#10b981;"></i> A0 신호선</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🎛️ 실험 조건 및 실시간 계측값</div>
+
+        <div class="kpi-grid">
+          <div class="kpi">
+            <span class="k-label">아두이노 A0 원시값</span>
+            <span class="k-val" id="kpiAdc">0</span>
+            <span class="k-unit">/ 1023</span>
+          </div>
+          <div class="kpi">
+            <span class="k-label">환산 전기전도도 (κ)</span>
+            <span class="k-val" id="kpiEc">0.00</span>
+            <span class="k-unit">μS/cm</span>
+          </div>
+          <div class="kpi">
+            <span class="k-label">분압 전압 (Vout)</span>
+            <span class="k-val" style="font-size:18px; color:#f8fafc;" id="kpiVolt">0.00</span>
+            <span class="k-unit">V</span>
+          </div>
+          <div class="kpi">
+            <span class="k-label">전구 밝기 / 이온화도</span>
+            <span class="k-val" style="font-size:15px; color:#fde047;" id="kpiBulb">꺼짐 · 0%</span>
+          </div>
+        </div>
+
+        <div class="btn-grid">
+          <button class="sol-btn active" data-sol="water">
+            <span>증류수 (H₂O)</span>
+            <span class="tag">비전해질</span>
+          </button>
+          <button class="sol-btn" data-sol="acetic">
+            <span>아세트산 (CH₃COOH)</span>
+            <span class="tag">약전해질 (&lt;1%)</span>
+          </button>
+          <button class="sol-btn" data-sol="nacl">
+            <span>염화나트륨 (NaCl)</span>
+            <span class="tag">강전해질 (1:1)</span>
+          </button>
+          <button class="sol-btn" data-sol="cacl2">
+            <span>염화칼슘 (CaCl₂)</span>
+            <span class="tag">강전해질 (3이온)</span>
+          </button>
+        </div>
+
+        <div class="slider-box">
+          <div class="slider-top">
+            <span>수용액 몰농도 조절</span>
+            <span id="concLabel" style="color: var(--primary);">순수 용매</span>
+          </div>
+          <input type="range" id="concSlider" min="0.1" max="1.0" step="0.1" value="0.2" disabled />
+          <div style="display:flex; justify-content:space-between; font-size:11px; color:var(--muted); margin-top:4px;">
+            <span>0.1 M</span>
+            <span>0.2 M (기준)</span>
+            <span>0.5 M</span>
+            <span>1.0 M</span>
+          </div>
+        </div>
+
+        <p id="descText" style="font-size: 13px; color: var(--text); background:#f8fafc; padding:10px 12px; border-radius:10px; border-left:4px solid var(--primary);">
+          증류수는 자유 이온이 거의 없어 전류가 흐르지 않고 A0 값이 0으로 측정됩니다.
+        </p>
+
+        <div id="mobilityInfo" class="mobility-box">
+          <strong>🔬 이온 이동도 (25℃ 기준, ×10⁻⁸ m²/s·V):</strong><br/>
+          H⁺(36.2) &gt; Cl⁻(7.91) &gt; Ca²⁺(6.17) &gt; Na⁺(5.19) &gt; CH₃COO⁻(4.24)
+        </div>
+      </div>
+    </div>
+
+    <div class="formula-card">
+      <div class="card-title" style="margin-bottom:4px;">
+        <span>📐 ADC 원시값 → 전기전도도(μS/cm) 단계별 변환 수식 (분압 회로 원리)</span>
+        <span style="font-size:12px; color:var(--muted);">선택된 용액·농도의 ADC로부터 4단계 공식 일관 계산</span>
+      </div>
+      <div class="formula-steps">
+        <div class="step-box">
+          <strong>1단계: 출력 전압</strong>
+          <div class="eq">Vout = ADC × (5.0 / 1023)</div>
+          <div class="res" id="stepVolt">0.000 V</div>
+        </div>
+        <div class="step-box">
+          <strong>2단계: 용액 저항</strong>
+          <div class="eq">R_sol = 10000 × ((5.0 / Vout) - 1)</div>
+          <div class="res" id="stepRes">-</div>
+        </div>
+        <div class="step-box">
+          <strong>3단계: 컨덕턴스 (G)</strong>
+          <div class="eq">G = 1 / R_sol (단위: S)</div>
+          <div class="res" id="stepCond">-</div>
+        </div>
+        <div class="step-box">
+          <strong>4단계: 전기전도도 (κ)</strong>
+          <div class="eq">κ = K × G × 10⁶ (K = 1.5)</div>
+          <div class="res" id="stepEc">0.00 μS/cm</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="charts-grid">
+      <div class="card">
+        <div class="card-title">
+          <span>📊 수용액 종류별 전기전도도 비교 그래프</span>
+          <span id="barSubtitle" style="font-size:12px; color:var(--muted);">0.2 M 기준 비교</span>
+        </div>
+        <canvas id="barChart" class="chart-canvas" width="560" height="270"></canvas>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>📈 몰농도(0.1M~1.0M)에 따른 전기전도도 그래프</span>
+          <span id="lineSubtitle" style="font-size:12px; color:var(--primary-dark); font-weight:700;">증류수</span>
+        </div>
+        <canvas id="lineChart" class="chart-canvas" width="560" height="270"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const simCanvas = document.getElementById('simCanvas');
+    const sCtx = simCanvas.getContext('2d');
+    const barCanvas = document.getElementById('barChart');
+    const bCtx = barCanvas.getContext('2d');
+    const lineCanvas = document.getElementById('lineChart');
+    const lCtx = lineCanvas.getContext('2d');
+
+    const K_CONST = 1.5;
+    const R1 = 10000.0;
+
+    // 25°C 문헌 이온 이동도 (×10^-8 m^2 / s·V)
+    const ION_MOBILITY = {
+      'H⁺': 36.23,
+      'Cl⁻': 7.91,
+      'Ca²⁺': 6.17,
+      'Na⁺': 5.19,
+      'Ac⁻': 4.24
+    };
+
+    const SOLS = {
+      water: {
+        name: '증류수',
+        short: '증류수',
+        type: '비전해질',
+        alpha: 0,
+        alphaPct: '0%',
+        cat: '', ani: '', neu: '', ratio: 1,
+        fixedAdc: 0,
+        color: '#64748b',
+        desc: '증류수는 자유 이온이 거의 없어 전류가 흐르지 않고 A0 값이 0으로 측정됩니다.',
+        mobNote: '이온 없음 · 전하 운반체 부재 (측정 한계 이하)'
+      },
+      acetic: {
+        name: '아세트산',
+        short: 'CH₃COOH',
+        type: '약전해질 (α < 1%)',
+        alpha: 0.0067, // 0.4M 기준 실제 이온화도 약 0.67% (Ka = 1.8e-5)
+        alphaPct: '약 0.7% (1% 미만)',
+        cat: 'H⁺', ani: 'Ac⁻', neu: 'HAc', ratio: 1,
+        refConc: 0.4,
+        refConductance: 1.24176e-5, // ADC 113 -> 18.63 μS/cm
+        color: '#eab308',
+        desc: '약전해질 아세트산은 0.4 M에서도 이온화도가 약 0.7%(1% 미만)이므로, 100개 분자 중 1개꼴로만 해리되어 ADC 113(18.63 μS/cm)을 나타냅니다.',
+        mobNote: '이온 이동도: H⁺(36.23) 매우 빠름, CH₃COO⁻(4.24) 느림 · 전체 이온 수가 극히 적음'
+      },
+      nacl: {
+        name: '염화나트륨',
+        short: 'NaCl',
+        type: '강전해질 (1:1)',
+        alpha: 1.0,
+        alphaPct: '100%',
+        cat: 'Na⁺', ani: 'Cl⁻', neu: '', ratio: 1,
+        refConc: 0.2,
+        refConductance: 1.05422e-4, // ADC 525 -> 158.13 μS/cm
+        color: '#0284c7',
+        desc: '강전해질 NaCl은 물에서 100% Na⁺와 Cl⁻로 해리되어 0.2 M 기준 ADC 525(158.13 μS/cm)를 나타냅니다.',
+        mobNote: '이온 이동도: Na⁺(5.19), Cl⁻(7.91) · 1가 이온으로 이온 분위기 방해가 비교적 작음'
+      },
+      cacl2: {
+        name: '염화칼슘',
+        short: 'CaCl₂',
+        type: '강전해질 (3이온)',
+        alpha: 1.0,
+        alphaPct: '100% (3이온)',
+        cat: 'Ca²⁺', ani: 'Cl⁻', neu: '', ratio: 2,
+        refConc: 0.2,
+        refConductance: 1.40141e-4, // ADC 597 -> 210.21 μS/cm
+        color: '#e11d48',
+        desc: '염화칼슘은 1분자당 Ca²⁺ 1개와 Cl⁻ 2개(총 3개 이온)로 해리되어 0.2 M 기준 ADC 597(210.21 μS/cm, NaCl의 1.33배)을 나타냅니다.',
+        mobNote: '이온 이동도: Ca²⁺(6.17), Cl⁻(7.91) · 2가 양이온의 큰 수화 반지름과 강한 이온 분위기 효과로 1.5배가 아닌 약 1.33배 측정'
+      }
+    };
+
+    let curSol = 'water';
+    let curConc = 0.2;
+    let particles = [];
+    let state = { adc: 0, volt: 0, rSol: null, cond: 0, ec: 0, bulb: 0 };
+
+    const solBtns = document.querySelectorAll('.sol-btn');
+    const concSlider = document.getElementById('concSlider');
+    const concLabel = document.getElementById('concLabel');
+
+    function getAceticAlpha(conc) {
+      // Ka = 1.8e-5 기반 실제 이온화도 근사
+      return Math.sqrt(1.8e-5 / conc);
+    }
+
+    function calcFor(solKey, conc) {
+      const s = SOLS[solKey];
+      if (s.fixedAdc !== undefined) {
+        return { adc: 0, volt: 0, rSol: null, cond: 0, ec: 0 };
+      }
+      const exponent = solKey === 'acetic' ? 0.5 : 0.88;
+      const targetG = s.refConductance * Math.pow(conc / s.refConc, exponent);
+      const targetR = 1.0 / targetG;
+      const idealV = 5.0 * (R1 / (R1 + targetR));
+      const adc = Math.min(1020, Math.max(1, Math.round((idealV / 5.0) * 1023.0)));
+
+      const volt = adc * (5.0 / 1023.0);
+      const rSol = R1 * ((5.0 / volt) - 1.0);
+      const cond = 1.0 / rSol;
+      const ec = K_CONST * cond * 1e6;
+      return { adc, volt, rSol, cond, ec };
+    }
+
+    function formatEc(val) {
+      if (val === 0) return '0.00';
+      return val.toLocaleString('ko-KR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function refreshAll() {
+      const s = SOLS[curSol];
+      const m = calcFor(curSol, curConc);
+      state = {
+        ...m,
+        bulb: m.adc < 10 ? 0 : Math.min(1, Math.max(0.15, m.adc / 750))
+      };
+
+      const alphaDisplay = curSol === 'acetic'
+        ? `약 ${(getAceticAlpha(curConc) * 100).toFixed(2)}% (1% 미만)`
+        : s.alphaPct;
+
+      document.getElementById('solTypeLabel').textContent = s.type;
+      document.getElementById('kpiAdc').textContent = state.adc;
+      document.getElementById('kpiEc').textContent = formatEc(state.ec);
+      document.getElementById('kpiVolt').textContent = state.volt.toFixed(2);
+      document.getElementById('kpiBulb').textContent = `${state.bulb === 0 ? '꺼짐' : Math.round(state.bulb * 100) + '%'} · ${alphaDisplay}`;
+      document.getElementById('descText').textContent = s.desc;
+      document.getElementById('mobilityInfo').innerHTML = `<strong>🔬 이온 이동도 및 해리 특성:</strong> ${s.mobNote}`;
+
+      document.getElementById('stepVolt').textContent = `${state.volt.toFixed(3)} V`;
+      document.getElementById('stepRes').textContent = state.adc > 0 ? `${Math.round(state.rSol).toLocaleString()} Ω` : '∞ (측정 한계 초과)';
+      document.getElementById('stepCond').textContent = state.adc > 0 ? `${state.cond.toExponential(2)} S` : '0.00e+0 S';
+      document.getElementById('stepEc').textContent = `${formatEc(state.ec)} μS/cm`;
+
+      document.getElementById('barSubtitle').textContent = curSol === 'water' ? '기준(0.2M 환산) 비교' : `${curConc.toFixed(1)} M 기준 비교`;
+      document.getElementById('lineSubtitle').textContent = `${s.name} (${s.type})`;
+
+      drawBarChart();
+      drawLineChart();
+    }
+
+    const beaker = { x: 400, y: 195, w: 225, h: 170 };
+    const waterTop = 225;
+
+    function spawnParticles() {
+      particles = [];
+      const s = SOLS[curSol];
+      if (curSol === 'water') return;
+
+      if (curSol === 'acetic') {
+        // 1% 미만 이온화 오개념 방지를 위해 100분자 스케일 표현:
+        // 농도에 비례해 총 40~100개의 미이온화 HAc 분자를 배치하고, 그중 단 1쌍(H+, Ac-)만 이온화
+        const totalMolecules = Math.round(40 + curConc * 60); // 0.1M: 46개 ~ 1.0M: 100개
+        const ionizedCount = 1; // ~1% 수준 대표 표현 (100개 중 1쌍)
+        for (let i = 0; i < totalMolecules - ionizedCount; i++) {
+          particles.push(mkP('neu', s.neu, 6.2));
+        }
+        particles.push(mkP('cat', s.cat, 7.5));
+        particles.push(mkP('ani', s.ani, 9.0));
+      } else {
+        // 강전해질(100% 해리): 농도 비례 입자 수 생성
+        const units = Math.max(4, Math.round(curConc * 22));
+        for (let i = 0; i < units; i++) {
+          particles.push(mkP('cat', s.cat, curSol === 'cacl2' ? 9.5 : 8.2));
+          for (let k = 0; k < s.ratio; k++) {
+            particles.push(mkP('ani', s.ani, 8.2));
+          }
+        }
+      }
+    }
+
+    function mkP(kind, label, customR) {
+      const mob = ION_MOBILITY[label] || 0;
+      return {
+        kind,
+        label,
+        mobility: mob,
+        r: customR || (kind === 'neu' ? 7 : 8.5),
+        x: beaker.x + 20 + Math.random() * (beaker.w - 40),
+        y: waterTop + 16 + Math.random() * (beaker.h - 44),
+        vx: (Math.random() - 0.5) * (kind === 'neu' ? 0.7 : 1.1),
+        vy: (Math.random() - 0.5) * (kind === 'neu' ? 0.7 : 1.1)
+      };
+    }
+
+    function stepParticles() {
+      // 실제 문헌 이온 이동도 비율을 시각적 이동 속도에 반영
+      // CaCl2는 0.2M 이상에서 이온 분위기 감속 계수(0.75) 적용
+      const ionicAtmFactor = curSol === 'cacl2' ? 0.75 : 1.0;
+
+      particles.forEach(p => {
+        const mobSpeed = (p.mobility / 7.91) * 0.55 * ionicAtmFactor;
+        const d = p.kind === 'cat' ? -mobSpeed : (p.kind === 'ani' ? mobSpeed : 0);
+        p.x += p.vx + d;
+        p.y += p.vy;
+        if (p.x < beaker.x + p.r + 3) { p.x = beaker.x + p.r + 3; p.vx *= -1; }
+        if (p.x > beaker.x + beaker.w - p.r - 3) { p.x = beaker.x + beaker.w - p.r - 3; p.vx *= -1; }
+        if (p.y < waterTop + p.r + 3) { p.y = waterTop + p.r + 3; p.vy *= -1; }
+        if (p.y > beaker.y + beaker.h - p.r - 3) { p.y = beaker.y + beaker.h - p.r - 3; p.vy *= -1; }
+      });
+    }
+
+    function drawRealisticArduino(x, y) {
+      sCtx.fillStyle = '#008184';
+      sCtx.strokeStyle = '#005f61';
+      sCtx.lineWidth = 2;
+      sCtx.beginPath();
+      sCtx.roundRect(x, y, 148, 178, 8);
+      sCtx.fill();
+      sCtx.stroke();
+
+      sCtx.fillStyle = '#cbd5e1';
+      sCtx.strokeStyle = '#64748b';
+      sCtx.fillRect(x - 10, y + 18, 24, 34);
+      sCtx.strokeRect(x - 10, y + 18, 24, 34);
+
+      sCtx.fillStyle = '#1e293b';
+      sCtx.fillRect(x - 8, y + 125, 22, 26);
+
+      sCtx.fillStyle = '#1e293b';
+      sCtx.fillRect(x + 46, y + 66, 56, 22);
+      sCtx.fillStyle = '#94a3b8';
+      sCtx.font = 'bold 8px monospace';
+      sCtx.fillText('ATMEGA328P', x + 50, y + 80);
+
+      sCtx.fillStyle = '#22c55e';
+      sCtx.beginPath(); sCtx.arc(x + 126, y + 36, 3.5, 0, Math.PI * 2); sCtx.fill();
+      sCtx.fillStyle = '#fff';
+      sCtx.font = 'bold 7.5px sans-serif';
+      sCtx.fillText('ON', x + 120, y + 29);
+
+      sCtx.fillStyle = '#ffffff';
+      sCtx.font = 'bold 12px sans-serif';
+      sCtx.fillText('ARDUINO UNO', x + 34, y + 22);
+
+      const pins = [
+        { label: '5V', py: y + 112, col: '#fde047' },
+        { label: 'GND', py: y + 132, col: '#e2e8f0' },
+        { label: 'A0', py: y + 158, col: '#6ee7b7' }
+      ];
+      pins.forEach(p => {
+        sCtx.fillStyle = '#0f172a';
+        sCtx.fillRect(x + 134, p.py - 5, 11, 10);
+        sCtx.fillStyle = p.col;
+        sCtx.font = 'bold 9.5px sans-serif';
+        sCtx.fillText(p.label, x + 108, p.py + 3);
+      });
+    }
+
+    function drawRealisticBreadboard(x, y) {
+      sCtx.fillStyle = '#f8fafc';
+      sCtx.strokeStyle = '#94a3b8';
+      sCtx.lineWidth = 1.5;
+      sCtx.beginPath();
+      sCtx.roundRect(x, y, 132, 168, 8);
+      sCtx.fill();
+      sCtx.stroke();
+
+      sCtx.fillStyle = '#ef4444';
+      sCtx.fillRect(x + 12, y + 14, 108, 3);
+      sCtx.fillStyle = '#2563eb';
+      sCtx.fillRect(x + 12, y + 152, 108, 3);
+
+      sCtx.fillStyle = '#cbd5e1';
+      for (let row = 0; row < 10; row++) {
+        for (let col = 0; col < 8; col++) {
+          const hx = x + 22 + col * 12;
+          const hy = y + 28 + row * 11;
+          sCtx.fillRect(hx, hy, 3, 3);
+        }
+      }
+
+      const nodeY = y + 83;
+      sCtx.strokeStyle = '#10b981';
+      sCtx.lineWidth = 1.5;
+      sCtx.strokeRect(x + 18, nodeY - 3, 96, 9);
+      sCtx.fillStyle = '#0f172a';
+      sCtx.font = 'bold 9px sans-serif';
+      sCtx.fillText('10번 행', x + 46, nodeY - 6);
+
+      const rX = x + 38;
+      sCtx.strokeStyle = '#94a3b8';
+      sCtx.lineWidth = 2;
+      sCtx.beginPath();
+      sCtx.moveTo(rX, nodeY + 6);
+      sCtx.lineTo(rX, y + 152);
+      sCtx.stroke();
+
+      sCtx.fillStyle = '#fde68a';
+      sCtx.strokeStyle = '#92400e';
+      sCtx.lineWidth = 1.2;
+      sCtx.fillRect(rX - 6, y + 104, 12, 26);
+      sCtx.strokeRect(rX - 6, y + 104, 12, 26);
+
+      sCtx.fillStyle = '#78350f'; sCtx.fillRect(rX - 5, y + 108, 10, 2.5);
+      sCtx.fillStyle = '#0f172a'; sCtx.fillRect(rX - 5, y + 113, 10, 2.5);
+      sCtx.fillStyle = '#ea580c'; sCtx.fillRect(rX - 5, y + 118, 10, 2.5);
+
+      sCtx.fillStyle = '#78350f';
+      sCtx.font = 'bold 8.5px sans-serif';
+      sCtx.fillText('10kΩ', rX + 10, y + 120);
+    }
+
+    function drawSim() {
+      sCtx.clearRect(0, 0, simCanvas.width, simCanvas.height);
+
+      drawRealisticArduino(22, 195);
+      drawRealisticBreadboard(205, 205);
+
+      sCtx.lineWidth = 2.5;
+      sCtx.strokeStyle = '#f59e0b';
+      sCtx.beginPath();
+      sCtx.moveTo(167, 307);
+      sCtx.lineTo(217, 220);
+      sCtx.moveTo(325, 220);
+      sCtx.lineTo(455, 220);
+      sCtx.lineTo(455, 215);
+      sCtx.stroke();
+
+      sCtx.strokeStyle = '#334155';
+      sCtx.beginPath();
+      sCtx.moveTo(167, 327);
+      sCtx.lineTo(192, 327);
+      sCtx.lineTo(192, 358);
+      sCtx.lineTo(217, 358);
+      sCtx.stroke();
+
+      sCtx.strokeStyle = '#10b981';
+      sCtx.beginPath();
+      sCtx.moveTo(223, 290);
+      sCtx.lineTo(185, 290);
+      sCtx.lineTo(185, 353);
+      sCtx.lineTo(167, 353);
+      sCtx.stroke();
+
+      sCtx.beginPath();
+      sCtx.moveTo(319, 290);
+      sCtx.lineTo(570, 290);
+      sCtx.lineTo(570, 215);
+      sCtx.stroke();
+
+      const bx = 512, by = 78;
+      if (state.bulb > 0) {
+        const g = sCtx.createRadialGradient(bx, by, 3, bx, by, 26 + state.bulb * 36);
+        g.addColorStop(0, 'rgba(250, 204, 21, 0.95)');
+        g.addColorStop(0.55, `rgba(253, 224, 71, ${state.bulb * 0.65})`);
+        g.addColorStop(1, 'rgba(253, 224, 71, 0)');
+        sCtx.fillStyle = g;
+        sCtx.beginPath(); sCtx.arc(bx, by, 26 + state.bulb * 36, 0, Math.PI * 2); sCtx.fill();
+      }
+      sCtx.fillStyle = state.bulb > 0 ? `rgba(254, 240, 138, ${0.45 + state.bulb * 0.55})` : '#e2e8f0';
+      sCtx.strokeStyle = '#475569';
+      sCtx.lineWidth = 2;
+      sCtx.beginPath(); sCtx.arc(bx, by, 16, 0, Math.PI * 2); sCtx.fill(); sCtx.stroke();
+
+      sCtx.fillStyle = '#334155';
+      sCtx.font = 'bold 11px sans-serif';
+      sCtx.fillText('전도도 인디케이터 전구', 452, 48);
+
+      sCtx.fillStyle = 'rgba(125, 211, 252, 0.35)';
+      sCtx.fillRect(beaker.x, waterTop, beaker.w, beaker.y + beaker.h - waterTop);
+
+      sCtx.fillStyle = '#475569';
+      sCtx.fillRect(450, 212, 10, 105);
+      sCtx.fillRect(565, 212, 10, 105);
+      sCtx.fillStyle = '#0f172a';
+      sCtx.font = 'bold 10px sans-serif';
+      sCtx.fillText('전극①(+)', 436, 206);
+      sCtx.fillText('전극②(-)', 552, 206);
+
+      sCtx.strokeStyle = '#64748b';
+      sCtx.lineWidth = 3;
+      sCtx.beginPath();
+      sCtx.moveTo(beaker.x, beaker.y);
+      sCtx.lineTo(beaker.x, beaker.y + beaker.h);
+      sCtx.lineTo(beaker.x + beaker.w, beaker.y + beaker.h);
+      sCtx.lineTo(beaker.x + beaker.w, beaker.y);
+      sCtx.stroke();
+
+      // 미이온화 분자를 먼저 그리고, 양이온/음이온을 위에 그려 가시성 확보
+      particles.filter(p => p.kind === 'neu').forEach(p => {
+        sCtx.beginPath();
+        sCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        sCtx.fillStyle = 'rgba(148, 163, 184, 0.72)';
+        sCtx.fill();
+        sCtx.fillStyle = '#fff';
+        sCtx.font = 'bold 6.5px sans-serif';
+        sCtx.textAlign = 'center';
+        sCtx.textBaseline = 'middle';
+        sCtx.fillText(p.label, p.x, p.y);
+      });
+
+      particles.filter(p => p.kind !== 'neu').forEach(p => {
+        sCtx.beginPath();
+        sCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        sCtx.fillStyle = p.kind === 'cat' ? '#ef4444' : '#2563eb';
+        sCtx.fill();
+        sCtx.strokeStyle = '#ffffff';
+        sCtx.lineWidth = 1;
+        sCtx.stroke();
+        sCtx.fillStyle = '#fff';
+        sCtx.font = 'bold 7.5px sans-serif';
+        sCtx.textAlign = 'center';
+        sCtx.textBaseline = 'middle';
+        sCtx.fillText(p.label, p.x, p.y);
+      });
+
+      sCtx.textAlign = 'start';
+      sCtx.textBaseline = 'alphabetic';
+    }
+
+    function drawBarChart() {
+      bCtx.clearRect(0, 0, barCanvas.width, barCanvas.height);
+      const keys = ['water', 'acetic', 'nacl', 'cacl2'];
+      const refConc = curSol === 'water' ? 0.2 : curConc;
+      const vals = keys.map(k => calcFor(k, refConc).ec);
+      const maxVal = Math.max(...vals, 50) * 1.18;
+
+      const padL = 58, padR = 20, padT = 26, padB = 40;
+      const plotW = barCanvas.width - padL - padR;
+      const plotH = barCanvas.height - padT - padB;
+
+      bCtx.strokeStyle = '#94a3b8';
+      bCtx.lineWidth = 1.5;
+      bCtx.beginPath();
+      bCtx.moveTo(padL, padT);
+      bCtx.lineTo(padL, padT + plotH);
+      bCtx.lineTo(padL + plotW, padT + plotH);
+      bCtx.stroke();
+
+      bCtx.fillStyle = '#64748b';
+      bCtx.font = '10px sans-serif';
+      for (let i = 0; i <= 4; i++) {
+        const y = padT + plotH - (plotH * i) / 4;
+        const v = Math.round((maxVal * i) / 4);
+        bCtx.fillText(v.toLocaleString(), 8, y + 3);
+      }
+
+      const barW = (plotW / keys.length) * 0.48;
+      const gap = plotW / keys.length;
+
+      keys.forEach((k, idx) => {
+        const x = padL + idx * gap + (gap - barW) / 2;
+        const h = vals[idx] === 0 ? 2 : Math.max(4, (vals[idx] / maxVal) * plotH);
+        const y = padT + plotH - h;
+
+        bCtx.fillStyle = SOLS[k].color;
+        bCtx.beginPath();
+        bCtx.roundRect(x, y, barW, h, [5, 5, 0, 0]);
+        bCtx.fill();
+
+        bCtx.fillStyle = '#0f172a';
+        bCtx.font = 'bold 10.5px sans-serif';
+        bCtx.textAlign = 'center';
+        bCtx.fillText(vals[idx].toFixed(2), x + barW / 2, y - 6);
+        bCtx.fillText(SOLS[k].short, x + barW / 2, padT + plotH + 17);
+      });
+      bCtx.textAlign = 'start';
+    }
+
+    function drawLineChart() {
+      lCtx.clearRect(0, 0, lineCanvas.width, lineCanvas.height);
+      const concs = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0];
+      const pts = concs.map(c => calcFor(curSol, c).ec);
+      const maxVal = Math.max(...pts, 50) * 1.18;
+
+      const padL = 58, padR = 24, padT = 26, padB = 40;
+      const plotW = lineCanvas.width - padL - padR;
+      const plotH = lineCanvas.height - padT - padB;
+
+      lCtx.strokeStyle = '#94a3b8';
+      lCtx.lineWidth = 1.5;
+      lCtx.beginPath();
+      lCtx.moveTo(padL, padT);
+      lCtx.lineTo(padL, padT + plotH);
+      lCtx.lineTo(padL + plotW, padT + plotH);
+      lCtx.stroke();
+
+      lCtx.fillStyle = '#64748b';
+      lCtx.font = '10px sans-serif';
+      for (let i = 0; i <= 4; i++) {
+        const y = padT + plotH - (plotH * i) / 4;
+        const v = Math.round((maxVal * i) / 4);
+        lCtx.fillText(v.toLocaleString(), 8, y + 3);
+      }
+
+      lCtx.strokeStyle = SOLS[curSol].color;
+      lCtx.lineWidth = 2.5;
+      lCtx.beginPath();
+      pts.forEach((v, idx) => {
+        const px = padL + (idx / (concs.length - 1)) * plotW;
+        const py = padT + plotH - (v / maxVal) * plotH;
+        if (idx === 0) lCtx.moveTo(px, py);
+        else lCtx.lineTo(px, py);
+      });
+      lCtx.stroke();
+
+      pts.forEach((v, idx) => {
+        const px = padL + (idx / (concs.length - 1)) * plotW;
+        const py = padT + plotH - (v / maxVal) * plotH;
+        const isCurrent = curSol !== 'water' && Math.abs(concs[idx] - curConc) < 0.01;
+
+        lCtx.fillStyle = isCurrent ? '#0f172a' : SOLS[curSol].color;
+        lCtx.beginPath();
+        lCtx.arc(px, py, isCurrent ? 5.5 : 3.5, 0, Math.PI * 2);
+        lCtx.fill();
+
+        if (idx % 2 === 1 || idx === 0) {
+          lCtx.fillStyle = '#334155';
+          lCtx.font = '10px sans-serif';
+          lCtx.textAlign = 'center';
+          lCtx.fillText(concs[idx].toFixed(1) + 'M', px, padT + plotH + 17);
+        }
+      });
+      lCtx.textAlign = 'start';
+    }
+
+    function loop() {
+      stepParticles();
+      drawSim();
+      requestAnimationFrame(loop);
+    }
+
+    solBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        solBtns.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        curSol = btn.dataset.sol;
+        if (curSol === 'water') {
+          concSlider.disabled = true;
+          concLabel.textContent = '순수 용매';
+        } else {
+          concSlider.disabled = false;
+          curConc = SOLS[curSol].refConc;
+          concSlider.value = curConc.toFixed(1);
+          concLabel.textContent = `${curConc.toFixed(1)} M`;
+        }
+        refreshAll();
+        spawnParticles();
+      });
+    });
+
+    concSlider.addEventListener('input', e => {
+      curConc = parseFloat(e.target.value);
+      concLabel.textContent = `${curConc.toFixed(1)} M`;
+      refreshAll();
+      spawnParticles();
+    });
+
+    refreshAll();
+    spawnParticles();
+    loop();
+  </script>
+</body>
+</html>
